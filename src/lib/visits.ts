@@ -124,3 +124,40 @@ export async function getVisits(page: number, pageSize = 50) {
     error: null,
   };
 }
+
+export async function deleteAllVisits(): Promise<{
+  deleted: number;
+  error: string | null;
+}> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return {
+      deleted: 0,
+      error: "SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY를 설정해 주세요.",
+    };
+  }
+
+  const { count, error: countError } = await supabase
+    .from("visits")
+    .select("*", { count: "exact", head: true });
+
+  if (countError) {
+    return { deleted: 0, error: countError.message };
+  }
+
+  const total = count ?? 0;
+  if (total === 0) {
+    return { deleted: 0, error: null };
+  }
+
+  const { error } = await supabase
+    .from("visits")
+    .delete()
+    .gte("created_at", "1970-01-01T00:00:00.000Z");
+
+  if (error) {
+    return { deleted: 0, error: error.message };
+  }
+
+  return { deleted: total, error: null };
+}

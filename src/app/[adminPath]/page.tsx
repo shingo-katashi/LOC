@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AdminClearVisitsButton } from "@/components/admin-clear-visits-button";
 import { LookupResultCard } from "@/components/lookup-result-card";
 import { distanceInKilometers } from "@/lib/distance";
 import { getVisits } from "@/lib/visits";
@@ -10,8 +11,16 @@ const PAGE_SIZE = 50;
 
 type AdminPageProps = {
   params: Promise<{ adminPath: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    cleared?: string | string[];
+    clearError?: string | string[];
+  }>;
 };
+
+function firstQueryValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export const metadata: Metadata = {
   title: "방문 기록",
@@ -43,8 +52,12 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
 
   if (!configuredPath || adminPath !== configuredPath) notFound();
 
-  const rawPage = Array.isArray(query.page) ? query.page[0] : query.page;
+  const rawPage = firstQueryValue(query.page);
   const page = Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1);
+  const clearedRaw = firstQueryValue(query.cleared);
+  const clearedCount =
+    clearedRaw !== undefined ? Number.parseInt(clearedRaw, 10) : null;
+  const clearError = firstQueryValue(query.clearError);
   const { visits, total, error } = await getVisits(page, PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -59,13 +72,46 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
               IP 기반 추정 위치이며 실제 위치와 다를 수 있습니다. 총 {total.toLocaleString("ko-KR")}개
             </p>
           </div>
-          <a
-            href={`?page=${page}`}
-            className="inline-flex w-fit rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-100"
-          >
-            새로고침
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`?page=${page}`}
+              className="inline-flex w-fit rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-100"
+            >
+              새로고침
+            </a>
+            <AdminClearVisitsButton
+              adminPath={adminPath}
+              disabled={Boolean(error)}
+            />
+          </div>
         </header>
+
+        {clearError && (
+          <div
+            role="alert"
+            className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          >
+            <strong className="font-bold">기록을 삭제하지 못했습니다.</strong>
+            <p className="mt-1 break-words">{clearError}</p>
+          </div>
+        )}
+
+        {clearedCount !== null && !Number.isNaN(clearedCount) && !clearError && (
+          <div
+            role="status"
+            className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+          >
+            {clearedCount === 0 ? (
+              <p>삭제할 방문 기록이 없었습니다.</p>
+            ) : (
+              <p>
+                방문 기록{" "}
+                <strong>{clearedCount.toLocaleString("ko-KR")}건</strong>을
+                삭제했습니다.
+              </p>
+            )}
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm leading-6 text-rose-800">
