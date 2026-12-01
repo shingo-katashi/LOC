@@ -24,7 +24,8 @@ cp .env.example .env.local
 | `SUPABASE_URL` | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | service_role 키 (브라우저에 노출 금지) |
 | `ADMIN_PATH` | 관리 페이지 경로 한 세그먼트 (예: `.env.example` 기본값) |
-| `MAXMIND_LICENSE_KEY` | GeoLite2 다운로드용 무료 라이선스 키 |
+| `MAXMIND_ACCOUNT_ID` | MaxMind 계정 ID (Account summary에 표시된 숫자) |
+| `MAXMIND_LICENSE_KEY` | Manage license keys의 GeoLite2 라이선스 키 |
 | `GEOIP_TIMEOUT_MS` | (선택) ipwho.is 타임아웃, 기본 4500 |
 
 ### Supabase (나중에)
@@ -42,7 +43,7 @@ cp .env.example .env.local
 npm run geo:update
 ```
 
-`data/GeoLite2-City.mmdb`가 생성됩니다. Vercel 배포 시 `prebuild`가 키가 있으면 자동으로 받습니다.
+`data/GeoLite2-City.mmdb`가 생성됩니다. 다운로드는 **Account ID + License key** HTTP Basic 인증을 사용합니다 (2024년 이후 MaxMind API). Vercel 배포 시 `prebuild`가 두 값이 있으면 자동으로 받습니다.
 
 ### 실행
 
@@ -73,6 +74,6 @@ npm run dev
 
 ## 배포 (Vercel)
 
-환경 변수를 로컬과 동일하게 넣고, `MAXMIND_LICENSE_KEY`를 설정하면 빌드 때 DB를 받습니다. `outputFileTracingIncludes`로 `.mmdb`가 번들에 포함됩니다.
+환경 변수를 로컬과 동일하게 넣고, `MAXMIND_ACCOUNT_ID`와 `MAXMIND_LICENSE_KEY`를 설정하면 빌드 때 DB를 받습니다. `outputFileTracingIncludes`로 `.mmdb`가 번들에 포함됩니다.
 
 This product includes GeoLite2 Data created by MaxMind, available from [maxmind.com](https://www.maxmind.com).

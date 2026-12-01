@@ -9,19 +9,39 @@ import * as tar from "tar";
 const optional = process.argv.includes("--optional");
 const localEnvPath = path.join(process.cwd(), ".env.local");
 
-if (!process.env.MAXMIND_LICENSE_KEY && existsSync(localEnvPath)) {
+if (
+  (!process.env.MAXMIND_LICENSE_KEY || !process.env.MAXMIND_ACCOUNT_ID) &&
+  existsSync(localEnvPath)
+) {
   loadEnvFile(localEnvPath);
 }
 
+const accountId = process.env.MAXMIND_ACCOUNT_ID?.trim();
 const licenseKey = process.env.MAXMIND_LICENSE_KEY?.trim();
-if (!licenseKey) {
-  const message = "MAXMIND_LICENSE_KEY가 없어 GeoLite2 DB 갱신을 건너뜁니다.";
+
+function maxmindConfigured() {
+  return Boolean(accountId && licenseKey);
+}
+
+function missingMaxmindMessage() {
+  const missing = [];
+  if (!accountId) missing.push("MAXMIND_ACCOUNT_ID");
+  if (!licenseKey) missing.push("MAXMIND_LICENSE_KEY");
+  return `${missing.join(", ")}가 없어 GeoLite2 DB 갱신을 건너뜁니다.`;
+}
+
+if (!maxmindConfigured()) {
+  const message = missingMaxmindMessage();
   if (optional) {
     console.log(message);
     process.exit(0);
   }
-  console.error(`${message} .env.local에 키를 입력해 주세요.`);
+  console.error(`${message} .env.local에 MaxMind 계정 ID와 라이선스 키를 입력해 주세요.`);
   process.exit(1);
+}
+
+function authorizationHeader() {
+  return `Basic ${Buffer.from(`${accountId}:${licenseKey}`, "utf8").toString("base64")}`;
 }
 
 const tempDirectory = await mkdtemp(path.join(tmpdir(), "loc-maxmind-"));
@@ -29,11 +49,19 @@ const tempDirectory = await mkdtemp(path.join(tmpdir(), "loc-maxmind-"));
 try {
   const url = new URL("https://download.maxmind.com/geoip/databases/GeoLite2-City/download");
   url.searchParams.set("suffix", "tar.gz");
-  url.searchParams.set("license_key", licenseKey);
 
   console.log("MaxMind GeoLite2 City DB를 내받는 중...");
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    headers: { Authorization: authorizationHeader() },
+    redirect: "follow",
+  });
+
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        "MaxMind 다운로드 HTTP 401 — MAXMIND_ACCOUNT_ID(계정 ID)와 MAXMIND_LICENSE_KEY가 맞는지 확인하세요.",
+      );
+    }
     throw new Error(`MaxMind 다운로드 HTTP ${response.status} 오류`);
   }
 
