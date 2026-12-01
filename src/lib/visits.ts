@@ -3,6 +3,8 @@ import "server-only";
 import { lookupIpwhois } from "./geoip/ipwhois";
 import { lookupMaxmind } from "./geoip/maxmind";
 import type { LookupResult } from "./geoip/types";
+import type { LandingEntryPath } from "./entry-paths";
+import { isLandingEntryPath } from "./entry-paths";
 import { getSupabaseAdmin } from "./supabase";
 import {
   PURGE_MIN_INTERVAL_MS,
@@ -16,6 +18,7 @@ export type Visit = {
   id: number;
   created_at: string;
   ip_address: string | null;
+  entry_path: string;
   maxmind_result: LookupResult;
   ipwhois_result: LookupResult;
 };
@@ -43,20 +46,26 @@ async function purgeExpiredVisitsIfDue(
 
 async function shouldSkipDuplicateVisit(
   supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
-  ip: string,
+  entryPath: LandingEntryPath,
+  ip: string | null,
 ): Promise<boolean> {
   const since = new Date(
     Date.now() - VISIT_DEDUP_MINUTES * 60 * 1_000,
   ).toISOString();
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("visits")
     .select("id")
-    .eq("ip_address", ip)
+    .eq("entry_path", entryPath)
     .gte("created_at", since)
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+
+  query = ip
+    ? query.eq("ip_address", ip)
+    : query.is("ip_address", null);
+
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     console.error("중복 방문 확인 실패:", error.message);
@@ -66,7 +75,15 @@ async function shouldSkipDuplicateVisit(
   return data !== null;
 }
 
-export async function recordVisit(ip: string | null): Promise<void> {
+export async function recordVisit(
+  ip: string | null,
+  entryPath: LandingEntryPath,
+): Promise<void> {
+  if (!isLandingEntryPath(entryPath)) {
+    console.error("방문 기록 저장 실패: 유효하지 않은 entry_path", entryPath);
+    return;
+  }
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     console.error("방문 기록 저장 실패: Supabase 환경 변수가 설정되지 않았습니다.");
@@ -75,7 +92,7 @@ export async function recordVisit(ip: string | null): Promise<void> {
 
   await purgeExpiredVisitsIfDue(supabase);
 
-  if (ip && (await shouldSkipDuplicateVisit(supabase, ip))) {
+  if (await shouldSkipDuplicateVisit(supabase, entryPath, ip)) {
     return;
   }
 
@@ -86,6 +103,7 @@ export async function recordVisit(ip: string | null): Promise<void> {
 
   const { error } = await supabase.from("visits").insert({
     ip_address: ip,
+    entry_path: entryPath,
     maxmind_result: maxmindResult,
     ipwhois_result: ipwhoisResult,
   });
@@ -101,14 +119,16 @@ export async function getVisits(page: number, pageSize = 50) {
     return {
       visits: [] as Visit[],
       total: 0,
-      error: "SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY를 설정해 주세요.",
+      error: "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
     };
   }
 
   const from = (page - 1) * pageSize;
   const { data, count, error } = await supabase
     .from("visits")
-    .select("id, created_at, ip_address, maxmind_result, ipwhois_result", {
+    .select(
+      "id, created_at, ip_address, entry_path, maxmind_result, ipwhois_result",
+      {
       count: "exact",
     })
     .order("created_at", { ascending: false })
@@ -133,7 +153,7 @@ export async function deleteAllVisits(): Promise<{
   if (!supabase) {
     return {
       deleted: 0,
-      error: "SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY를 설정해 주세요.",
+      error: "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
     };
   }
 

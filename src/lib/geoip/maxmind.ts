@@ -19,23 +19,23 @@ function getReader(): Reader<CityResponse> {
 
 function localizedName(names: unknown): string | null {
   if (!names || typeof names !== "object") return null;
-  const record = names as { ko?: string; en?: string };
-  return record.ko ?? record.en ?? null;
+  const record = names as { en?: string; ru?: string; ko?: string };
+  return record.en ?? record.ru ?? record.ko ?? null;
 }
 
 export function lookupMaxmind(ip: string | null): LookupResult {
-  if (!ip) return lookupFailure("maxmind", "접속 IP를 확인할 수 없습니다.");
+  if (!ip) return lookupFailure("maxmind", "Client IP could not be determined.");
   if (!isPublicIp(ip)) {
     return lookupFailure(
       "maxmind",
-      "사설·예약 IP는 위치를 조회할 수 없습니다.",
+      "Private or reserved IPs cannot be geolocated.",
     );
   }
 
   try {
     const result = getReader().get(ip);
     if (!result) {
-      return lookupFailure("maxmind", "GeoLite2 DB에 이 IP의 위치가 없습니다.");
+      return lookupFailure("maxmind", "No location found in GeoLite2 for this IP.");
     }
 
     return {
@@ -57,8 +57,8 @@ export function lookupMaxmind(ip: string | null): LookupResult {
     return lookupFailure(
       "maxmind",
       code === "ENOENT"
-        ? "GeoLite2 DB가 설치되지 않았습니다. npm run geo:update를 실행하세요."
-        : "GeoLite2 DB를 읽는 중 오류가 발생했습니다.",
+        ? "GeoLite2 DB is missing. Run npm run geo:update."
+        : "Error reading the GeoLite2 database.",
     );
   }
 }

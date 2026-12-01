@@ -19,11 +19,11 @@ export async function lookupIpwhois(
   ip: string | null,
   fetchImpl: FetchLike = fetch,
 ): Promise<LookupResult> {
-  if (!ip) return lookupFailure("ipwhois", "접속 IP를 확인할 수 없습니다.");
+  if (!ip) return lookupFailure("ipwhois", "Client IP could not be determined.");
   if (!isPublicIp(ip)) {
     return lookupFailure(
       "ipwhois",
-      "사설·예약 IP는 위치를 조회할 수 없습니다.",
+      "Private or reserved IPs cannot be geolocated.",
     );
   }
 
@@ -39,12 +39,12 @@ export async function lookupIpwhois(
     });
 
     if (!response.ok) {
-      return lookupFailure("ipwhois", `ipwho.is HTTP ${response.status} 오류`);
+      return lookupFailure("ipwhois", `ipwho.is HTTP ${response.status} error`);
     }
 
     const data = (await response.json()) as Record<string, unknown>;
     if (data.success !== true) {
-      const message = stringOrNull(data.message) ?? "알 수 없는 조회 오류";
+      const message = stringOrNull(data.message) ?? "Unknown lookup error";
       return lookupFailure("ipwhois", `ipwho.is: ${message.slice(0, 160)}`);
     }
 
@@ -63,8 +63,8 @@ export async function lookupIpwhois(
     return lookupFailure(
       "ipwhois",
       controller.signal.aborted
-        ? `ipwho.is 조회 시간 초과(${timeoutMs}ms)`
-        : `ipwho.is 네트워크 오류: ${error instanceof Error ? error.name : "Unknown"}`,
+        ? `ipwho.is request timed out (${timeoutMs}ms)`
+        : `ipwho.is network error: ${error instanceof Error ? error.name : "Unknown"}`,
     );
   } finally {
     clearTimeout(timeout);

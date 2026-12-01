@@ -16,6 +16,7 @@ export function AdminClearVisitsButton({
   const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
+    setOpen(false);
     startTransition(() => {
       void clearAllVisitsAction(adminPath);
     });
@@ -29,7 +30,7 @@ export function AdminClearVisitsButton({
         onClick={() => setOpen(true)}
         className="inline-flex w-fit rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        기록 전체 삭제
+        Clear all visits
       </button>
 
       {open && (
@@ -49,10 +50,10 @@ export function AdminClearVisitsButton({
               id="clear-visits-title"
               className="text-lg font-bold text-slate-900"
             >
-              방문 기록을 전부 삭제할까요?
+              Delete all visit records?
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Supabase에 저장된 모든 방문 기록이 삭제됩니다. 되돌릴 수 없습니다.
+              Every row in Supabase will be removed. This cannot be undone.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <button
@@ -61,7 +62,7 @@ export function AdminClearVisitsButton({
                 onClick={() => setOpen(false)}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
-                취소
+                Cancel
               </button>
               <button
                 type="button"
@@ -69,7 +70,7 @@ export function AdminClearVisitsButton({
                 onClick={handleConfirm}
                 className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               >
-                {pending ? "삭제 중…" : "전체 삭제 실행"}
+                {pending ? "Deleting…" : "Delete all"}
               </button>
             </div>
           </div>

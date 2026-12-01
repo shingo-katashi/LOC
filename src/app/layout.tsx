@@ -3,15 +3,16 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "오늘의 작은 발견",
-    template: "%s | 오늘의 작은 발견",
+    default: "Novy God Podarki — распродажа",
+    template: "%s | Novy God Podarki",
   },
-  description: "일상에 작은 호기심을 더하는 오늘의 이야기",
+  description:
+    "Роскошные новогодние подарки со скидкой до 70%. Премиальная распродажа к Новому году.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko">
+    <html lang="ru">
       <body>{children}</body>
     </html>
   );

@@ -33,6 +33,7 @@ cp .env.example .env.local
 1. 프로젝트 생성 후 SQL Editor에서 다음을 순서대로 실행합니다.
    - `supabase/migrations/20261201000000_create_visits.sql`
    - `supabase/migrations/20261201010000_visits_dedup_index.sql`
+   - `supabase/migrations/20261201020000_add_entry_path.sql`
 2. API 설정에서 URL과 **service_role** 키를 `.env.local`에 넣습니다.
 
 30일이 지난 행은 앱이 방문 기록 시 최대 1시간에 한 번 삭제를 시도합니다. 수동 정리는 SQL에서 `select public.purge_visits_older_than(30);` (service_role로 실행)을 사용할 수 있습니다.
@@ -51,14 +52,14 @@ npm run geo:update
 npm run dev
 ```
 
-- 사용자 페이지: [http://localhost:3000](http://localhost:3000)
+- 사용자 페이지: [http://localhost:3000](http://localhost:3000), `/skidki`, `/rasprodazha` (동일 화면, 접속 경로만 기록)
 - 관리 페이지: `http://localhost:3000/<ADMIN_PATH>` (`ADMIN_PATH`는 슬래시 없이 한 단계 경로)
 
 `localhost`에서는 IP가 비어 있거나 사설 IP인 경우가 많아 GeoIP 실패가 정상입니다.
 
 ## 동작 요약
 
-- 같은 **공인 IP**는 **10분** 안에 한 번만 저장합니다.
+- 같은 **IP + 접속 경로** 조합은 **10분** 안에 한 번만 저장합니다.
 - **30일** 지난 기록은 백그라운드로 삭제합니다.
 - 두 GeoIP 결과는 합치지 않고 각각 저장·표시합니다.
 - 관리 URL만 알면 누구나 볼 수 있으므로 주소를 공유하지 마세요.
